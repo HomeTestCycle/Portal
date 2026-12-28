@@ -3,6 +3,9 @@
     "version": "0.0.1",
     "description": "Upload files",
     "type": "commonjs",
+     "scripts": {
+        "start": "node server.js"
+    },
     "dependencies": {
         "express": "^4.22.3",
         "fs": "^0.0.1-security",

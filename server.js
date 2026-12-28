@@ -22,6 +22,8 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
+const PORT = process.env.PORT || 3000;
+
 // #######################################################
 // #                    FUNCTIONS                        #
 // #######################################################
@@ -78,7 +80,7 @@ app.get('/Downloads/:filename', (req, res) => {
     });
 });
 
-server.listen(3000, () => {
+server.listen(PORT, () => {
   console.log('server running at http://localhost:3000');
 
   // Disable the 5-minute request timeout for large uploads
