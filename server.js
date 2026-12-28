@@ -12,7 +12,7 @@ const path = require('path');
 const multer = require('multer');
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, 'Downloads/'); // Make sure this folder already exists!
+    cb(null, './Downloads/'); // Make sure this folder already exists!
   },
   filename: function (req, file, cb) {
     // Use the original file name safely
