@@ -1,0 +1,270 @@
+#mainContainer{
+    position: absolute;
+    left: 25%;
+    top: 50%;
+    width: 55%;
+    display: flex;
+    flex-direction: column; /* Stacks ButtonContainer and filesList vertically */
+    align-items: center;    /* Centers both blocks horizontally */
+}
+
+#ButtonContainer{
+    display: flex;          /* Places buttons side-by-side */
+    justify-content: center;
+    margin-bottom: 3%;
+    gap: 10px;              /* Adds space between the two buttons */
+}
+#Upload{
+    margin-right: 5%;
+}
+#ButtonContainer > button{
+    padding: 5%;
+    font-size: medium;
+    font-weight: 600;
+    border-color: aqua;
+    background-color: darkturquoise;
+    border-radius: 5px;
+    color: floralwhite;
+}
+
+form{
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+form > p{
+    margin-left: 5%;
+}
+
+input[type="file"]::file-selector-button {
+    padding: 2%;
+    font-size: medium;
+    font-weight: 600;
+    border-color: aqua;
+    background-color: darkturquoise;
+    border-radius: 5px;
+    color: floralwhite;
+    margin-right: 10%;
+}
+
+input[type="file"] {
+    border: 1px solid #2bfdfd2e;
+    width:40%;
+    font-size: medium;
+    font-weight: 600;
+    text-align: center;
+}
+
+
+button[type="submit"] {
+    font-size: medium;
+    font-weight: 600;
+    border-color: aqua;
+    background-color: darkturquoise;
+    border-radius: 5px;
+    color: floralwhite;
+}
+
+.filesList{
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #cfc6c6;
+    list-style: none;
+    overflow: auto;
+}
+
+.filesList > ul{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filesList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.filesList li a{
+    width: 70%;
+    padding: 1% 1%;
+}
+
+.filesList li span{
+    position: relative;
+    width: 10%;
+    padding: 1% 0.7%;
+    text-align: center;
+}
+.filesList li button{
+    position: relative;
+    width: 5%;
+    text-align: center;
+    padding: 1% 3.3%;
+}
+
+.filesList > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 15%; /* Centers the 70% width line */
+  width: 70%;
+  border-bottom: 1px solid #cfc6c6;
+}
+
+.filesList li > *:not(:first-child)::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 15%;
+    height: 70%;
+    width: 1px;
+    background-color: rgba(15, 23, 42, 0.22);
+}
+
+a{
+    text-decoration: none;
+    color: inherit;
+}
+a::after{
+    transition: all ease-in-out .2s;
+    background: none repeat scroll 0 0 #202020;
+    content: "";
+    display: block;
+    height: 1px;
+    width: 0;
+}
+a:hover::after{
+    width: 70%;
+}
+li > button{
+    background: none;
+    border: none;
+    color: red;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+.top-menu {
+  width: 100%;
+  background-color: #e0f7fa; /* Softer alternative to raw aqua */
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.top-menu > ul {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+
+.top-menu > ul > li {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 1% 1%;
+  font-weight: 600;
+  color: #0f172a;
+}
+/*
+.top-menu > ul > li:hover {
+  background-color: rgba(15, 23, 42, 0.06);
+  color: #0369a1;
+*/
+
+/* 70% vertical divider between items (centered vertically: 15% top + 70% height + 15% bottom) */
+.top-menu > ul > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 15%;
+  height: 70%;
+  width: 1px;
+  background-color: rgba(15, 23, 42, 0.22);
+}
+
+.upload-infos{
+    position: relative;
+    display:none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    border: 1px solid grey;
+    width: 30%;
+    height: 40px;
+    margin-bottom: 3%;
+    z-index: 1;
+}
+
+.upload-infos::before{
+    position: absolute;
+    display:block;
+    content: "";
+    left:0;
+    width:var(--before-width);
+    height: 100%;
+    background-color: aqua;
+    transition: width 0.5s ease;
+}
+
+.upload-infos span{
+    z-index: 0;
+}
+
+.upload-speed{
+    margin-bottom:3%;
+}
+
+
+@media screen and (max-width: 1280px) {
+    input[type="file"] {
+        border: 1px solid #2bfdfd2e;
+        width:70%;
+        font-size: medium;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    #mainContainer{
+    position: absolute;
+    left: 15%;
+    top: 50%;
+    width: 75%;
+    display: flex;
+    flex-direction: column; /* Stacks ButtonContainer and filesList vertically */
+    align-items: center;    /* Centers both blocks horizontally */
+    }
+}
+
+/*      Smartphones        */
+@media screen and (max-width: 900px) {
+    #mainContainer{
+    position: absolute;
+    left: 0%;
+    top: 50%;
+    width: 100%;
+    display: flex;
+    flex-direction: column; /* Stacks ButtonContainer and filesList vertically */
+    align-items: center;    /* Centers both blocks horizontally */
+    }
+
+    .filesList li >*{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+        position: relative;
+        overflow: hidden;
+    }
+}
