@@ -97,7 +97,7 @@ app.use(requireAuth,express.static('Public'));
 
 // Html to send when connection on the page.
 // (req,res) => is the shorthand for function(req,res).
-app.get('/', requireAuth, (req, res) => { console.log("TEST");
+app.get('/', requireAuth, (req, res) => {
     res.sendFile(join(__dirname, 'index.html'));
 });
 
