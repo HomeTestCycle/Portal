@@ -56,6 +56,7 @@ function requireAuth(req, res, next) {
     return res.redirect('/login');
 }
 
+app.set('trust proxy', 1);
 // Session configuration
 app.use(session({
     secret: process.env.SESSION_SECRET,
