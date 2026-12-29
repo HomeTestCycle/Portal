@@ -26,7 +26,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 const PORT = process.env.PORT || 3000;
-const HOSTNAME = process.env.HOSTNAME || '0.0.0.0';
+const HOSTNAME = '0.0.0.0';
 
 app.use(express.urlencoded({ extended: true }));
 
