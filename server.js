@@ -56,7 +56,7 @@ function requireAuth(req, res, next) {
 
     return res.redirect('/login');
 }
-/*
+
 // Session configuration
 app.use(session({
     secret: process.env.SESSION_SECRET,
@@ -68,7 +68,7 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 8 // 8 hours
     }
 }));
-*/
+
 // Login page
 app.get('/Public/stylesLogin.css', (req, res) => {
     res.sendFile(join(__dirname, 'Public', 'stylesLogin.css'));
