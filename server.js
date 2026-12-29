@@ -28,7 +28,9 @@ const HOSTNAME = process.env.HOSTNAME || '0.0.0.0';
 
 require('dotenv').config(); // Load .env file for credentials
 app.use(express.urlencoded({ extended: true }));
-
+app.get('/health', (req, res) => {
+    res.status(200).send('SERVER IS WORKING');
+});
 // #######################################################
 // #                    FUNCTIONS                        #
 // #######################################################
