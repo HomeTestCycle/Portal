@@ -28,9 +28,7 @@ const HOSTNAME = process.env.HOSTNAME || '0.0.0.0';
 
 require('dotenv').config(); // Load .env file for credentials
 app.use(express.urlencoded({ extended: true }));
-app.get('/health', (req, res) => {
-    res.status(200).send('SERVER IS WORKING');
-});
+
 // #######################################################
 // #                    FUNCTIONS                        #
 // #######################################################
@@ -58,7 +56,6 @@ function requireAuth(req, res, next) {
     return res.redirect('/login');
 }
 
-app.set('trust proxy', 1);
 // Session configuration
 app.use(session({
     secret: process.env.SESSION_SECRET,
