@@ -1,3 +1,4 @@
+require('dotenv').config(); // Load .env file for credentials
 const express = require('express');
 const { createServer } = require('node:http');
 const { join, resolve } = require('node:path');
@@ -5,6 +6,7 @@ const { Server } = require('socket.io');
 const session = require('express-session');
 
 const app = express();
+app.set('trust proxy', 1);
 const server = createServer(app);
 const io = new Server(server);
 
@@ -26,7 +28,6 @@ const upload = multer({ storage: storage });
 const PORT = process.env.PORT || 3000;
 const HOSTNAME = process.env.HOSTNAME || '0.0.0.0';
 
-require('dotenv').config(); // Load .env file for credentials
 app.use(express.urlencoded({ extended: true }));
 
 // #######################################################
