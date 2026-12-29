@@ -77,7 +77,7 @@ form.addEventListener('submit', async function(event) {
             );
 
             // Track upload speed
-            upload_speed.textContent = (event.loaded - bytesLoaded)/1024e2.toFixed(2) + " MB/s"
+            upload_speed.textContent = ((event.loaded - bytesLoaded)/1024e2).toFixed(2) + " MB/s"
             bytesLoaded = event.loaded;
 
             upload_statusMessage.textContent = `Uploading... ${percentage}%`;

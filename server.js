@@ -2,6 +2,7 @@ const express = require('express');
 const { createServer } = require('node:http');
 const { join, resolve } = require('node:path');
 const { Server } = require('socket.io');
+const session = require('express-session');
 
 const app = express();
 const server = createServer(app);
@@ -12,7 +13,7 @@ const path = require('path');
 const multer = require('multer');
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, './Downloads/'); // Make sure this folder already exists!
+    cb(null, 'Downloads/'); // Make sure this folder already exists!
   },
   filename: function (req, file, cb) {
     // Use the original file name safely
@@ -23,6 +24,10 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 const PORT = process.env.PORT || 3000;
+const HOSTNAME = process.env.HOSTNAME || '0.0.0.0';
+
+require('dotenv').config(); // Load .env file for credentials
+app.use(express.urlencoded({ extended: true }));
 
 // #######################################################
 // #                    FUNCTIONS                        #
@@ -42,21 +47,61 @@ function formatBytes(bytes) {
   return bytes.toFixed(2) + ' ' + units[unitIndex];
 }
 
+// Authentication middleware
+function requireAuth(req, res, next) {
+    if (req.session.authenticated && req.session.authenticated) {
+        return next();
+    }
 
-app.post('/send', upload.single('doc'), (req, res) => {
-  res.sendStatus(200); // Send the a response when the file is uploadedé
+    return res.redirect('/login');
+}
+
+// Session configuration
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 1000 * 60 * 60 * 8 // 8 hours
+    }
+}));
+
+// Login page
+app.get('/Public/stylesLogin.css', (req, res) => {
+    res.sendFile(join(__dirname, 'Public', 'stylesLogin.css'));
+});
+
+app.get('/login', (req, res) => {
+    res.sendFile(join(__dirname, 'login.html'));
+});
+
+// Process login
+app.post('/login', (req, res) => {
+    if (req.body.password === process.env.APP_PASSWORD && req.body.username === process.env.APP_USERNAME) {
+        req.session.authenticated = true;
+        return res.redirect('/');
+    }
+
+    // Nothing if password is incorrect
+});
+
+
+app.post('/send', requireAuth, upload.single('doc'), (req, res) => {
+  res.sendStatus(200); // Send the a response when the file is uploaded
 });
 
 // Now, you can load the files that are in the public directory.
-app.use(express.static('Public'));
+app.use(requireAuth,express.static('Public'));
 
 // Html to send when connection on the page.
 // (req,res) => is the shorthand for function(req,res).
-app.get('/', (req, res) => {
+app.get('/', requireAuth, (req, res) => {
     res.sendFile(join(__dirname, 'index.html'));
 });
 
-app.get('/Downloads/:filename', (req, res) => {
+app.get('/Downloads/:filename', requireAuth, (req, res) => {
     // path.basename prevents directory traversal attacks (e.g. ../../secret)
     const safeFilename = path.basename(req.params.filename);
     const filePath = path.join("Downloads", safeFilename);
@@ -80,8 +125,8 @@ app.get('/Downloads/:filename', (req, res) => {
     });
 });
 
-server.listen(PORT, () => {
-  console.log('server running at http://localhost:3000');
+server.listen(PORT,HOSTNAME, () => {
+  console.log('server running at ' + HOSTNAME + ' on port : ' + PORT);
 
   // Disable the 5-minute request timeout for large uploads
     server.requestTimeout = 0; 
@@ -122,7 +167,7 @@ io.on('connection', (socket) => {
     socket.on('delete-file', async (fileName) => {
         try {
             // path.basename prevents path traversal attacks (e.g., "../../server.js")
-            const safeName = path.basename(fileName);
+            const safeName = path.basename(fileName.name);
             await fs.promises.rm(path.join('Downloads', safeName), { force: true });
         } catch (error) {
             console.error('Failed to delete file:', error);
