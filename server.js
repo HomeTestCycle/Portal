@@ -12,6 +12,7 @@ const { join, resolve } = require('node:path');
 const { Server } = require('socket.io');
 const session = require('express-session');
 const { pipeline } = require('stream');
+const { Readable } = require('stream');
 
 const app = express();
 const server = createServer(app);
@@ -104,27 +105,41 @@ app.post('/login', (req, res) => {
 
 
 app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
+    if (!req.file) {
+        return res.status(400).send('No file uploaded');
+    }
+
     if (megaStorage) {
         try {
-        const fileStream = fs.createReadStream(req.file.path);
-        const uploadStream = megaStorage.upload({name: req.file.originalname,size: req.file.size}, fileStream);
-            
-        // Send real MEGA progress to the frontend
-        uploadStream.on('progress', (stats) => {
-            io.to(req.body.socketId).emit('mega-progress', {bytesUploaded: stats.bytesUploaded, bytesTotal: stats.bytesTotal});
-        });
+            const fileStream = Readable.from(req.file.buffer);
 
-        await uploadStream.complete;
-        res.sendStatus(200);
-        fs.unlinkSync(req.file.path); // Deletes the temporary file right after upload!
+            const uploadStream = megaStorage.upload({
+                name: req.file.originalname,
+                size: req.file.size
+            }, fileStream);
+
+            uploadStream.on('progress', (stats) => {
+                io.to(req.body.socketId).emit('mega-progress', {
+                    bytesUploaded: stats.bytesUploaded,
+                    bytesTotal: stats.bytesTotal
+                });
+            });
+
+            await uploadStream.complete;
+
+            return res.sendStatus(200);
+
         } catch (err) {
-        console.error('Upload error:', err);
-        res.sendStatus(500);
-        fs.unlinkSync(req.file.path); // Deletes the temporary file right after upload!
+            console.error('Upload error:', err);
+            return res.sendStatus(500);
         }
     } else {
-        fs.writeFileSync(path.join('Downloads', req.file.originalname), req.file.buffer);
-        res.sendStatus(200); // Send the a response when the file is uploaded
+        fs.writeFileSync(
+            path.join('Downloads', req.file.originalname),
+            req.file.buffer
+        );
+
+        return res.sendStatus(200);
     }
 });
 
