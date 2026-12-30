@@ -120,7 +120,7 @@ app.post('/send', requireAuth, (req, res) => {
         }, file);
 
         upload.on('progress', stats => {
-            io.to(socketId).emit('mega-progress', {
+            io.to(req.body.socketId).emit('mega-progress', {
                 bytesUploaded: stats.bytesUploaded,
                 bytesTotal: stats.bytesTotal
             });
