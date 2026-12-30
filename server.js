@@ -108,52 +108,24 @@ app.post('/login', (req, res) => {
 app.post('/send', requireAuth, (req, res) => {
     const bb = Busboy({ headers: req.headers });
 
-    let socketId;
-    let uploadPromise;
-
-    bb.on('field', (name, value) => {
-        if (name === 'socketId') socketId = value;
-    });
-
     bb.on('file', (name, file, info) => {
         if (name !== 'doc') return file.resume();
 
-        const size = Number(req.headers['x-file-size']);
-
-        if (!Number.isSafeInteger(size) || size < 0) {
-            file.resume();
-            return;
-        }
-
         const upload = megaStorage.upload({
             name: info.filename,
-            size
+            size: Number(req.headers['x-file-size'])
         }, file);
 
-        upload.on('progress', stats => {
-            io.to(socketId).emit('mega-progress', {
-                bytesUploaded: stats.bytesUploaded,
-                bytesTotal: stats.bytesTotal
+        upload.complete
+            .then(() => res.sendStatus(200))
+            .catch(err => {
+                console.error(err);
+                res.sendStatus(500);
             });
-        });
-
-        uploadPromise = upload.complete;
-    });
-
-    bb.on('finish', async () => {
-        try {
-            if (!uploadPromise) return res.sendStatus(400);
-            await uploadPromise;
-            res.sendStatus(200);
-        } catch (err) {
-            console.error('MEGA upload error:', err);
-            if (!res.headersSent) res.sendStatus(500);
-        }
     });
 
     req.pipe(bb);
 });
-
 // Now, you can load the files that are in the public directory.
 app.use(requireAuth,express.static('Public'));
 
