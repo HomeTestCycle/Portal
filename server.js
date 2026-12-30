@@ -1,4 +1,11 @@
 require('dotenv').config(); // Load .env file for credentials
+
+
+// #######################################################
+// #                    VARIABLES                        #
+// #######################################################
+
+const { Storage } = require('megajs'); // Extract only the Storage property
 const express = require('express');
 const { createServer } = require('node:http');
 const { join, resolve } = require('node:path');
@@ -6,29 +13,20 @@ const { Server } = require('socket.io');
 const session = require('express-session');
 
 const app = express();
-app.set('trust proxy', 1);
 const server = createServer(app);
 const io = new Server(server);
 
 const fs = require('node:fs')
 const path = require('path');
 const multer = require('multer');
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, 'Downloads/'); // Make sure this folder already exists!
-  },
-  filename: function (req, file, cb) {
-    // Use the original file name safely
-    cb(null, path.basename(file.originalname));
-  }
-});
 
-const upload = multer({ storage: storage });
+//const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ dest: 'Downloads/' });
 
 const PORT = process.env.PORT || 3000;
 const HOSTNAME = '0.0.0.0';
 
-app.use(express.urlencoded({ extended: true }));
+let megaStorage = null; // MegaCloud server connection
 
 // #######################################################
 // #                    FUNCTIONS                        #
@@ -48,7 +46,7 @@ function formatBytes(bytes) {
   return bytes.toFixed(2) + ' ' + units[unitIndex];
 }
 
-// Authentication middleware
+// Authentication middleware : Required to load any page.
 function requireAuth(req, res, next) {
     if (req.session.authenticated && req.session.authenticated) {
         return next();
@@ -56,6 +54,20 @@ function requireAuth(req, res, next) {
 
     return res.redirect('/login');
 }
+
+async function startMegaServer() {
+  try {
+    megaStorage = await new Storage({
+      email: 'HomeTestCycle@outlook.com',
+        password: 'BlackCoffee'
+    }).ready;
+    console.log('Connected to MEGA!');
+  } catch (err) {
+    console.log('MEGA failed to connect');
+  }
+}
+
+app.use(express.urlencoded({ extended: true })); // Allow express to read POST
 
 // Session configuration
 app.use(session({
@@ -78,7 +90,7 @@ app.get('/login', (req, res) => {
     res.sendFile(join(__dirname, 'login.html'));
 });
 
-// Process login
+// Process login : When the user is trying to connect.
 app.post('/login', (req, res) => {
     if (req.body.password === process.env.APP_PASSWORD && req.body.username === process.env.APP_USERNAME) {
         req.session.authenticated = true;
@@ -89,8 +101,29 @@ app.post('/login', (req, res) => {
 });
 
 
-app.post('/send', requireAuth, upload.single('doc'), (req, res) => {
-  res.sendStatus(200); // Send the a response when the file is uploaded
+app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
+    if (megaStorage) {
+        try {
+        const fileStream = fs.createReadStream(req.file.path);
+        const uploadStream = megaStorage.upload({name: req.file.originalname,size: req.file.size}, fileStream);
+            
+        // Send real MEGA progress to the frontend
+        uploadStream.on('progress', (stats) => {
+            io.to(req.body.socketId).emit('mega-progress', {bytesUploaded: stats.bytesUploaded, bytesTotal: stats.bytesTotal});
+        });
+
+        await uploadStream.complete;
+        res.sendStatus(200);
+        fs.unlinkSync(req.file.path); // Deletes the temporary file right after upload!
+        } catch (err) {
+        console.error('Upload error:', err);
+        res.sendStatus(500);
+        fs.unlinkSync(req.file.path); // Deletes the temporary file right after upload!
+        }
+    } else {
+        fs.writeFileSync(path.join('Downloads', req.file.originalname), req.file.buffer);
+        res.sendStatus(200); // Send the a response when the file is uploaded
+    }
 });
 
 // Now, you can load the files that are in the public directory.
@@ -102,32 +135,48 @@ app.get('/', requireAuth, (req, res) => {
     res.sendFile(join(__dirname, 'index.html'));
 });
 
-app.get('/Downloads/:filename', requireAuth, (req, res) => {
+app.get('/Downloads/:filename', requireAuth, async (req, res) => {
     // path.basename prevents directory traversal attacks (e.g. ../../secret)
     const safeFilename = path.basename(req.params.filename);
-    const filePath = path.join("Downloads", safeFilename);
 
-    res.download(filePath, (err) => {
-
-        // Download completed successfully
-        if (!err) {
-            console.log('Download completed:', safeFilename);
-            return;
+    if (megaStorage) {
+        const file = megaStorage.find(f => f.name === safeFilename);
+        if (!file){
+             return res.status(404).send('File not found');
         }
 
-        // User cancelled the download
-        if (err.code === 'ECONNABORTED' || res.destroyed) {
-            console.log('Download cancelled:', safeFilename);
-            return;
-        }
-        if (err) {
-            res.status(404).send('File not found');
-        }
-    });
+        res.attachment(safeFilename);
+        file.download()
+            .on('error', (err) => res.status(500).send('Error downloading file'))
+            .pipe(res);
+    }
+    else{
+        const filePath = path.join("Downloads", safeFilename);
+
+
+        res.download(filePath, (err) => {
+
+            // Download completed successfully
+            if (!err) {
+                console.log('Download completed:', safeFilename);
+                return;
+            }
+
+            // User cancelled the download
+            if (err.code === 'ECONNABORTED' || res.destroyed) {
+                console.log('Download cancelled:', safeFilename);
+                return;
+            }
+            if (err) {
+                res.status(404).send('File not found');
+            }
+        });
+    }
 });
 
 server.listen(PORT,HOSTNAME, () => {
   console.log('server running at ' + HOSTNAME + ' on port : ' + PORT);
+  startMegaServer();
 
   // Disable the 5-minute request timeout for large uploads
     server.requestTimeout = 0; 
@@ -137,39 +186,61 @@ server.listen(PORT,HOSTNAME, () => {
 // On connection function.
 io.on('connection', (socket) => {
 
-    socket.on("get-files", () => {
+    socket.on("get-files", async() => {
 
-        const folder = './Downloads';
-        const fileNames = fs.readdirSync(folder);
         const files = [];
 
-        for (const name of fileNames) {
-            // 1. Get the full path to the file (e.g., "./Downloads/photo.jpg")
-            const fullPath = path.join(folder, name);
+        if(megaStorage){
+            const megaFiles = megaStorage.root.children.filter(node => !node.directory);
+            // 1. If MEGA worked, loop through megaFiles
+            for (const file of megaFiles) {
+                files.push({
+                    name: file.name,
+                    type: path.extname(file.name),
+                    size: formatBytes(file.size)
+                });
+            }
+        }
+        else{
+            const folder = './Downloads';
+            const fileNames = fs.readdirSync(folder);
+        
 
-            // 2. Ask the system for the file's details
-            const info = fs.statSync(fullPath);
+            for (const name of fileNames) {
+                // 1. Get the full path to the file (e.g., "./Downloads/photo.jpg")
+                const fullPath = path.join(folder, name);
 
-            info.size = formatBytes(info.size);
+                // 2. Ask the system for the file's details
+                const info = fs.statSync(fullPath);
 
-            // 3. Get the file extension (e.g., ".jpg")
-            let type = path.extname(name);
+                info.size = formatBytes(info.size);
 
-            // 4. Add the file object to our list
-            files.push({
-            name: name,
-            type: type,
-            size: info.size
-            });
+                // 3. Get the file extension (e.g., ".jpg")
+                let type = path.extname(name);
+
+                // 4. Add the file object to our list
+                files.push({
+                name: name,
+                type: type,
+                size: info.size
+                });
+            }
         }
         socket.emit("list-files", {files}); // Send all the files in the directory.
     });
 
     socket.on('delete-file', async (fileName) => {
+        const safeFilename = path.basename(fileName.name);
         try {
-            // path.basename prevents path traversal attacks (e.g., "../../server.js")
-            const safeName = path.basename(fileName.name);
-            await fs.promises.rm(path.join('Downloads', safeName), { force: true });
+            if(megaStorage){
+                const file = megaStorage.find(f => f.name === safeFilename);
+                if (!file){
+                    return res.status(404).send('File not found');
+                }
+                await file.delete();
+            } else{
+                await fs.promises.rm(path.join('Downloads', safeFilename), { force: true });
+            }
         } catch (error) {
             console.error('Failed to delete file:', error);
         }

@@ -5,6 +5,11 @@ const downloadButton = document.getElementById("Download");
 
 const socket = io();
 
+    // Upload infos
+    var percentage;
+    var bytesLoaded = 0;
+    let lastTime = Date.now();
+
 // Create top title menu
 function topTitles(className, titles, width, targetContainer){
 
@@ -59,31 +64,17 @@ form.append(fileInput, submitButton);
 form.addEventListener('submit', async function(event) {
     event.preventDefault(); // Stops the page reload/redirect
 
-    var percentage;
-    var bytesLoaded = 0;
+    bytesLoaded = 0;
+    lastTime = Date.now();
 
     const formData = new FormData(form); // Automatically grabs the file input
+    formData.append('socketId', socket.id); // Send the user's unique socket ID
+
     submitButton.disabled = true;
     upload_infos.style.display = "flex";
 
     const xhr = new XMLHttpRequest();
     xhr.open(form.method, form.action);
-
-    // Track upload progress
-    xhr.upload.addEventListener('progress', function(event) {
-        if (event.lengthComputable) {
-            percentage = Math.round(
-                (event.loaded / event.total) * 100
-            );
-
-            // Track upload speed
-            upload_speed.textContent = ((event.loaded - bytesLoaded)/1024e2).toFixed(2) + " MB/s"
-            bytesLoaded = event.loaded;
-
-            upload_statusMessage.textContent = `Uploading... ${percentage}%`;
-            upload_infos.style.setProperty("--before-width", percentage + "%");
-        }
-    });
 
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -124,6 +115,30 @@ uploadButton.addEventListener("click", function(event){
                 listContainer.remove();
                 document.getElementsByClassName("top-menu")[0].remove();
      }
+});
+
+// Track upload progress
+socket.on('mega-progress', (data) => {
+
+
+    // 1. Calculate seconds passed since last update
+    const now = Date.now();
+    const secondsPassed = (now - lastTime) / 1000;
+
+    if (secondsPassed > 0.2) { // Update speed every 0.2s so the text doesn't flicker
+        const bytesDiff = data.bytesUploaded - bytesLoaded;
+        const speedMBs = (bytesDiff / (1024 * 1024)) / secondsPassed;
+
+        // Track upload speed
+        upload_speed.textContent = speedMBs.toFixed(2) + " MB/s";
+        bytesLoaded = data.bytesUploaded;
+        lastTime = now;
+    }
+
+    const percentage = Math.round((data.bytesUploaded / data.bytesTotal) * 100);
+
+    upload_statusMessage.textContent = `Uploading... ${percentage}%`;
+    upload_infos.style.setProperty("--before-width", percentage + "%");
 });
 
 socket.on('list-files', (data) =>{
