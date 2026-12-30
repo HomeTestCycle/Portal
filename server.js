@@ -67,6 +67,7 @@ async function startMegaServer() {
 }
 
 app.use(express.urlencoded({ extended: true })); // Allow express to read POST
+app.set('trust proxy', 1);
 
 // Session configuration
 app.use(session({
