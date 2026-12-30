@@ -108,7 +108,6 @@ app.post('/login', (req, res) => {
 app.post('/send', requireAuth, (req, res) => {
     const bb = Busboy({ headers: req.headers });
 
-    let socketId = req.query.socketId;
     let uploadPromise;
 
     bb.on('file', (name, file, info) => {
@@ -120,7 +119,7 @@ app.post('/send', requireAuth, (req, res) => {
         }, file);
 
         upload.on('progress', stats => {
-            io.to(req.body.socketId).emit('mega-progress', {
+            io.to(req.query.socketId).emit('mega-progress', {
                 bytesUploaded: stats.bytesUploaded,
                 bytesTotal: stats.bytesTotal
             });
