@@ -102,7 +102,7 @@ form.addEventListener('submit', async function(event) {
         if (event.lengthComputable) {
             updateUploadProgress({
                 bytesUploaded: event.loaded,
-                bytesTotal: event.total
+                bytesTotal: event.total*2
             });
         }
     };
