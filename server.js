@@ -1,5 +1,6 @@
 require('dotenv').config(); // Load .env file for credentials
 
+
 // #######################################################
 // #                    VARIABLES                        #
 // #######################################################
@@ -10,6 +11,7 @@ const { createServer } = require('node:http');
 const { join, resolve } = require('node:path');
 const { Server } = require('socket.io');
 const session = require('express-session');
+const { pipeline } = require('stream');
 
 const app = express();
 const server = createServer(app);
@@ -58,7 +60,7 @@ async function startMegaServer() {
   try {
     megaStorage = await new Storage({
       email: 'HomeTestCycle@outlook.com',
-        password: 'BlackCoffee'
+        password: 'BlackCoffee0'
     }).ready;
     console.log('Connected to MEGA!');
   } catch (err) {
@@ -146,10 +148,20 @@ app.get('/Downloads/:filename', requireAuth, async (req, res) => {
         }
 
         res.attachment(safeFilename);
-        file.download()
-            .on('error', (err) => res.status(500).send('Error downloading file'))
-            .pipe(res);
+
+        pipeline(file.download(), res, (err) => {
+            if (err) {
+                console.error('MEGA download error:', err);
+
+            if (!res.headersSent && !res.destroyed) {
+                res.status(500).send('Error downloading file');
+            }
+            } else {
+                console.log('Download completed:', safeFilename);
+            }
+        });
     }
+
     else{
         const filePath = path.join("Downloads", safeFilename);
 
@@ -238,6 +250,7 @@ io.on('connection', (socket) => {
                     return res.status(404).send('File not found');
                 }
                 await file.delete();
+                console.log("File deleted : " + file);
             } else{
                 await fs.promises.rm(path.join('Downloads', safeFilename), { force: true });
             }

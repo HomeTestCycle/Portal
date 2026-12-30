@@ -103,6 +103,10 @@ form.addEventListener('submit', async function(event) {
 downloadButton.addEventListener("click", function(e){
 
     form?.remove();
+    upload_infos.style.display = "none";
+    upload_infos.style.setProperty("--before-width", "0");
+    upload_speed.textContent = "";
+    upload_statusMessage.textContent = "Uploading...";
 
     socket.emit('get-files');
 
