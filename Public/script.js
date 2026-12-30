@@ -67,17 +67,18 @@ form.addEventListener('submit', async function(event) {
     bytesLoaded = 0;
     lastTime = Date.now();
 
-    const formData = new FormData(form); // Automatically grabs the file input
+    const formData = new FormData();
     formData.append('socketId', socket.id); // Send the user's unique socket ID
 
-    submitButton.disabled = true;
-    upload_infos.style.display = "flex";
+    const file = form.querySelector('input[type="file"]').files[0];
+    formData.append('doc', file);
 
     const xhr = new XMLHttpRequest();
     xhr.open(form.method, form.action);
-
-    const file = form.querySelector('input[type="file"]').files[0];
     xhr.setRequestHeader('x-file-size', file.size);
+
+    submitButton.disabled = true;
+    upload_infos.style.display = "flex";
 
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
