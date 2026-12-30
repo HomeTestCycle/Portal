@@ -70,9 +70,6 @@ form.addEventListener('submit', async function(event) {
     const formData = new FormData(form); // Automatically grabs the file input
     formData.append('socketId', socket.id); // Send the user's unique socket ID
 
-    const file = form.querySelector('input[type="file"]').files[0];
-    formData.append('fileSize', file.size);
-
     submitButton.disabled = true;
     upload_infos.style.display = "flex";
 
