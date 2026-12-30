@@ -12,8 +12,6 @@ const { join, resolve } = require('node:path');
 const { Server } = require('socket.io');
 const session = require('express-session');
 const { pipeline } = require('stream');
-const { Readable } = require('stream');
-const Busboy = require('busboy');
 
 const app = express();
 const server = createServer(app);
@@ -105,46 +103,38 @@ app.post('/login', (req, res) => {
 });
 
 
-app.post('/send', requireAuth, (req, res) => {
-    const bb = Busboy({ headers: req.headers });
-
-    let uploadPromise;
-    let socketId;
-
-    bb.on('field', (name, value) => {
-        if (name === 'socketId') socketId = value;
-    });
-
-    bb.on('file', (name, file, info) => {
-        if (name !== 'doc') return file.resume();
-
-        const upload = megaStorage.upload({
-            name: info.filename,
-            size: Number(req.headers['x-file-size'])
-        }, file);
-
-        upload.on('progress', stats => {
-            io.to(socketId).emit('mega-progress', {
-                bytesUploaded: stats.bytesUploaded,
-                bytesTotal: stats.bytesTotal
-            });
-        });
-
-        uploadPromise = upload.complete;
-    });
-
-    bb.on('finish', async () => {
+app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
+    if (megaStorage) {
         try {
-            if (!uploadPromise) return res.sendStatus(400);
-            await uploadPromise;
+            const fileStream = fs.createReadStream(req.file.path);
+
+            const uploadStream = megaStorage.upload({
+                name: req.file.originalname,
+                size: req.file.size
+            }, fileStream);
+
+            uploadStream.on('progress', stats => {
+                io.to(req.body.socketId).emit('mega-progress', {
+                    bytesUploaded: stats.bytesUploaded,
+                    bytesTotal: stats.bytesTotal
+                });
+            });
+
+            await uploadStream.complete;
             res.sendStatus(200);
+            fs.unlinkSync(req.file.path);
+
         } catch (err) {
-            console.error(err);
+            console.error('Upload error:', err);
             res.sendStatus(500);
         }
-    });
-
-    req.pipe(bb);
+    } else {
+        fs.writeFileSync(
+            path.join('Downloads', req.file.originalname),
+            req.file.buffer
+        );
+        res.sendStatus(200);
+    }
 });
 
 // Now, you can load the files that are in the public directory.

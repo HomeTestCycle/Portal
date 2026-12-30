@@ -67,18 +67,14 @@ form.addEventListener('submit', async function(event) {
     bytesLoaded = 0;
     lastTime = Date.now();
 
-    const formData = new FormData();
+    const formData = new FormData(form); // Automatically grabs the file input
     formData.append('socketId', socket.id); // Send the user's unique socket ID
-
-    const file = form.querySelector('input[type="file"]').files[0];
-    formData.append('doc', file);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open(form.method, form.action);
-    xhr.setRequestHeader('x-file-size', file.size);
 
     submitButton.disabled = true;
     upload_infos.style.display = "flex";
+
+    const xhr = new XMLHttpRequest();
+    xhr.open(form.method, form.action);
 
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -128,7 +124,7 @@ uploadButton.addEventListener("click", function(event){
 // Track upload progress
 socket.on('mega-progress', (data) => {
 
-    console.log(data);
+
     // 1. Calculate seconds passed since last update
     const now = Date.now();
     const secondsPassed = (now - lastTime) / 1000;
