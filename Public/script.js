@@ -128,7 +128,7 @@ uploadButton.addEventListener("click", function(event){
 // Track upload progress
 socket.on('mega-progress', (data) => {
 
-
+    console.log(data);
     // 1. Calculate seconds passed since last update
     const now = Date.now();
     const secondsPassed = (now - lastTime) / 1000;
