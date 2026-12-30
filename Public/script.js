@@ -36,6 +36,21 @@ function topTitles(className, titles, width, targetContainer){
     }
 }
 
+function updateUploadProgress(data) {
+    const now = Date.now();
+    const secondsPassed = (now - lastTime) / 1000;
+
+    if (secondsPassed > 0.2) {
+        const bytesDiff = data.bytesUploaded - bytesLoaded;
+        const speedMBs = (bytesDiff / (1024 * 1024)) / secondsPassed;
+
+        upload_speed.textContent = speedMBs.toFixed(2) + " MB/s";
+
+        bytesLoaded = data.bytesUploaded;
+        lastTime = now;
+    }
+}
+
 // 1. Create the form and set its attributes
 const form = document.createElement('form');
 form.action = '/send';
@@ -76,15 +91,15 @@ form.addEventListener('submit', async function(event) {
     const xhr = new XMLHttpRequest();
     xhr.open(form.method, form.action);
 
-    // Track progress to the server
-    xhr.upload.addEventListener('progress', event => {
+    // Track progress from hard drive to the server
+    xhr.upload.onprogress = event => {
         if (event.lengthComputable) {
-            socket.emit('uploadProgress', {
-            bytesUploaded: event.loaded,
-            bytesTotal: event.total
-        });
+            updateUploadProgress({
+                bytesUploaded: event.loaded,
+                bytesTotal: event.total
+            });
         }
-    });
+    };
 
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -132,28 +147,7 @@ uploadButton.addEventListener("click", function(event){
 });
 
 // Track upload progress
-socket.on('uploadProgress', (data) => {
-
-
-    // 1. Calculate seconds passed since last update
-    const now = Date.now();
-    const secondsPassed = (now - lastTime) / 1000;
-
-    if (secondsPassed > 0.2) { // Update speed every 0.2s so the text doesn't flicker
-        const bytesDiff = data.bytesUploaded - bytesLoaded;
-        const speedMBs = (bytesDiff / (1024 * 1024)) / secondsPassed;
-
-        // Track upload speed
-        upload_speed.textContent = speedMBs.toFixed(2) + " MB/s";
-        bytesLoaded = data.bytesUploaded;
-        lastTime = now;
-    }
-
-    const percentage = Math.round((data.bytesUploaded / data.bytesTotal) * 100);
-
-    upload_statusMessage.textContent = `Uploading... ${percentage}%`;
-    upload_infos.style.setProperty("--before-width", percentage + "%");
-});
+socket.on('uploadProgress', updateUploadProgress);
 
 socket.on('list-files', (data) =>{
     if (typeof listContainer !== "undefined"){
