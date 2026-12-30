@@ -5,10 +5,31 @@ const downloadButton = document.getElementById("Download");
 
 const socket = io();
 
-    // Upload infos
-    var percentage;
-    var bytesLoaded = 0;
-    let lastTime = Date.now();
+// 1. Create the form and set its attributes
+const form = document.createElement('form');
+form.action = '/send';
+form.method = 'post';
+form.enctype = 'multipart/form-data';
+
+// 2. Create the file input
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.name = 'doc';
+fileInput.required = true;
+
+// 3. Create the submit button
+const submitButton = document.createElement('button');
+submitButton.type = 'submit';
+submitButton.textContent = 'Send';
+
+const upload_infos = document.getElementsByClassName("upload-infos")[0];
+const upload_statusMessage = upload_infos.getElementsByTagName("span")[0];
+const upload_speed = document.getElementsByClassName("upload-speed")[0].getElementsByTagName("span")[0];
+
+// Upload infos
+var percentage;
+var bytesLoaded = 0;
+let lastTime = Date.now();
 
 // Create top title menu
 function topTitles(className, titles, width, targetContainer){
@@ -56,27 +77,6 @@ function updateUploadProgress(data) {
     upload_statusMessage.textContent = `Uploading... ${percentage}%`;
     upload_infos.style.setProperty("--before-width", percentage + "%");
 }
-
-// 1. Create the form and set its attributes
-const form = document.createElement('form');
-form.action = '/send';
-form.method = 'post';
-form.enctype = 'multipart/form-data';
-
-// 2. Create the file input
-const fileInput = document.createElement('input');
-fileInput.type = 'file';
-fileInput.name = 'doc';
-fileInput.required = true;
-
-// 3. Create the submit button
-const submitButton = document.createElement('button');
-submitButton.type = 'submit';
-submitButton.textContent = 'Send';
-
-const upload_infos = document.getElementsByClassName("upload-infos")[0];
-const upload_statusMessage = upload_infos.getElementsByTagName("span")[0];
-const upload_speed = document.getElementsByClassName("upload-speed")[0].getElementsByTagName("span")[0];
 
 
 // Put the input and button inside the form, then add the form to the page
@@ -153,7 +153,12 @@ uploadButton.addEventListener("click", function(event){
 });
 
 // Track upload progress
-socket.on('uploadProgress', updateUploadProgress);
+socket.on('uploadProgress', data => {
+    updateUploadProgress({
+        bytesUploaded: data.bytesUploaded * 2,
+        bytesTotal: data.bytesTotal * 2
+    });
+});
 
 socket.on('list-files', (data) =>{
     if (typeof listContainer !== "undefined"){
