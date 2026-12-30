@@ -155,7 +155,7 @@ uploadButton.addEventListener("click", function(event){
 // Track upload progress
 socket.on('uploadProgress', data => {
     updateUploadProgress({
-        bytesUploaded: data.bytesUploaded * 2,
+        bytesUploaded: data.bytesTotal + data.bytesUploaded,
         bytesTotal: data.bytesTotal * 2
     });
 });
