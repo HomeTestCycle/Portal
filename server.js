@@ -1,5 +1,4 @@
 require('dotenv').config(); // Load .env file for credentials
-console.log('APP_USERNAME:', process.env.APP_USERNAME);
 
 // #######################################################
 // #                    VARIABLES                        #
