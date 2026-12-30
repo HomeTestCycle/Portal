@@ -106,20 +106,16 @@ app.post('/login', (req, res) => {
 
 
 app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
-    if (!req.file) {
-        return res.status(400).send('No file uploaded');
-    }
-
     if (megaStorage) {
         try {
-            const fileStream = Readable.from(req.file.buffer);
+            const fileStream = fs.createReadStream(req.file.path);
 
             const uploadStream = megaStorage.upload({
                 name: req.file.originalname,
                 size: req.file.size
             }, fileStream);
 
-            uploadStream.on('progress', (stats) => {
+            uploadStream.on('progress', stats => {
                 io.to(req.body.socketId).emit('mega-progress', {
                     bytesUploaded: stats.bytesUploaded,
                     bytesTotal: stats.bytesTotal
@@ -127,20 +123,19 @@ app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
             });
 
             await uploadStream.complete;
-
-            return res.sendStatus(200);
+            res.sendStatus(200);
+            fs.unlinkSync(req.file.path);
 
         } catch (err) {
             console.error('Upload error:', err);
-            return res.sendStatus(500);
+            res.sendStatus(500);
         }
     } else {
         fs.writeFileSync(
             path.join('Downloads', req.file.originalname),
             req.file.buffer
         );
-
-        return res.sendStatus(200);
+        res.sendStatus(200);
     }
 });
 
