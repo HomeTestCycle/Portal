@@ -105,37 +105,45 @@ app.post('/login', (req, res) => {
 });
 
 
-app.post('/send', requireAuth, (req, res) => {
-    console.log('1. ROUTE REACHED');
+app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
+    if (!req.file) {
+        return res.status(400).send('No file uploaded');
+    }
 
-    const bb = Busboy({ headers: req.headers });
+    if (megaStorage) {
+        try {
+            const fileStream = Readable.from(req.file.buffer);
 
-    bb.on('file', (name, file, info) => {
-        console.log('2. FILE RECEIVED:', name, info.filename);
-        console.log('3. FILE SIZE:', req.headers['x-file-size']);
+            const uploadStream = megaStorage.upload({
+                name: req.file.originalname,
+                size: req.file.size
+            }, fileStream);
 
-        const upload = megaStorage.upload({
-            name: info.filename,
-            size: Number(req.headers['x-file-size'])
-        }, file);
+            uploadStream.on('progress', (stats) => {
+                io.to(req.body.socketId).emit('mega-progress', {
+                    bytesUploaded: stats.bytesUploaded,
+                    bytesTotal: stats.bytesTotal
+                });
+            });
 
-        upload.on('progress', stats => {
-            console.log('4. MEGA PROGRESS:', stats);
-        });
+            await uploadStream.complete;
 
-        upload.complete.then(() => {
-            console.log('5. MEGA COMPLETE');
-            res.sendStatus(200);
-        }).catch(err => {
-            console.error('MEGA ERROR:', err);
-            res.sendStatus(500);
-        });
-    });
+            return res.sendStatus(200);
 
-    bb.on('error', err => console.error('BUSBOY ERROR:', err));
+        } catch (err) {
+            console.error('Upload error:', err);
+            return res.sendStatus(500);
+        }
+    } else {
+        fs.writeFileSync(
+            path.join('Downloads', req.file.originalname),
+            req.file.buffer
+        );
 
-    req.pipe(bb);
+        return res.sendStatus(200);
+    }
 });
+
 // Now, you can load the files that are in the public directory.
 app.use(requireAuth,express.static('Public'));
 
