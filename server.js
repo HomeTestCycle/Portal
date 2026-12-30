@@ -106,23 +106,33 @@ app.post('/login', (req, res) => {
 
 
 app.post('/send', requireAuth, (req, res) => {
+    console.log('1. ROUTE REACHED');
+
     const bb = Busboy({ headers: req.headers });
 
     bb.on('file', (name, file, info) => {
-        if (name !== 'doc') return file.resume();
+        console.log('2. FILE RECEIVED:', name, info.filename);
+        console.log('3. FILE SIZE:', req.headers['x-file-size']);
 
         const upload = megaStorage.upload({
             name: info.filename,
             size: Number(req.headers['x-file-size'])
         }, file);
 
-        upload.complete
-            .then(() => res.sendStatus(200))
-            .catch(err => {
-                console.error(err);
-                res.sendStatus(500);
-            });
+        upload.on('progress', stats => {
+            console.log('4. MEGA PROGRESS:', stats);
+        });
+
+        upload.complete.then(() => {
+            console.log('5. MEGA COMPLETE');
+            res.sendStatus(200);
+        }).catch(err => {
+            console.error('MEGA ERROR:', err);
+            res.sendStatus(500);
+        });
     });
+
+    bb.on('error', err => console.error('BUSBOY ERROR:', err));
 
     req.pipe(bb);
 });
