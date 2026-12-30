@@ -105,38 +105,42 @@ app.post('/login', (req, res) => {
 });
 
 
-app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
-    if (megaStorage) {
-        try {
-            const fileStream = fs.createReadStream(req.file.path);
+app.post('/send', requireAuth, (req, res) => {
+    const bb = Busboy({ headers: req.headers });
 
-            const uploadStream = megaStorage.upload({
-                name: req.file.originalname,
-                size: req.file.size
-            }, fileStream);
+    let socketId = req.query.socketId;
+    let uploadPromise;
 
-            uploadStream.on('progress', stats => {
-                io.to(req.body.socketId).emit('mega-progress', {
-                    bytesUploaded: stats.bytesUploaded,
-                    bytesTotal: stats.bytesTotal
-                });
+    bb.on('file', (name, file, info) => {
+        if (name !== 'doc') return file.resume();
+
+        const upload = megaStorage.upload({
+            name: info.filename,
+            size: Number(req.headers['x-file-size'])
+        }, file);
+
+        upload.on('progress', stats => {
+            io.to(socketId).emit('mega-progress', {
+                bytesUploaded: stats.bytesUploaded,
+                bytesTotal: stats.bytesTotal
             });
+        });
 
-            await uploadStream.complete;
+        uploadPromise = upload.complete;
+    });
+
+    bb.on('finish', async () => {
+        try {
+            if (!uploadPromise) return res.sendStatus(400);
+            await uploadPromise;
             res.sendStatus(200);
-            fs.unlinkSync(req.file.path);
-
         } catch (err) {
-            console.error('Upload error:', err);
+            console.error(err);
             res.sendStatus(500);
         }
-    } else {
-        fs.writeFileSync(
-            path.join('Downloads', req.file.originalname),
-            req.file.buffer
-        );
-        res.sendStatus(200);
-    }
+    });
+
+    req.pipe(bb);
 });
 
 // Now, you can load the files that are in the public directory.
