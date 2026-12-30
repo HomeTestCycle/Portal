@@ -109,13 +109,14 @@ app.post('/send', requireAuth, (req, res) => {
     const bb = Busboy({ headers: req.headers });
 
     let uploadPromise;
+    let socketId;
+
+    bb.on('field', (name, value) => {
+        if (name === 'socketId') socketId = value;
+    });
 
     bb.on('file', (name, file, info) => {
         if (name !== 'doc') return file.resume();
-
-    bb.on('field', (name, value) => {
-      if (name === 'socketId') socketId = value;
-    });
 
         const upload = megaStorage.upload({
             name: info.filename,
@@ -123,7 +124,7 @@ app.post('/send', requireAuth, (req, res) => {
         }, file);
 
         upload.on('progress', stats => {
-            io.to(req.query.socketId).emit('mega-progress', {
+            io.to(socketId).emit('mega-progress', {
                 bytesUploaded: stats.bytesUploaded,
                 bytesTotal: stats.bytesTotal
             });
