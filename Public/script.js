@@ -76,6 +76,9 @@ form.addEventListener('submit', async function(event) {
     const xhr = new XMLHttpRequest();
     xhr.open(form.method, form.action);
 
+    const file = form.querySelector('input[type="file"]').files[0];
+    xhr.setRequestHeader('x-file-size', file.size);
+
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
             upload_statusMessage.textContent = 'File uploaded!';
