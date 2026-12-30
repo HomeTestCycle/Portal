@@ -37,18 +37,24 @@ function topTitles(className, titles, width, targetContainer){
 }
 
 function updateUploadProgress(data) {
+    // 1. Calculate seconds passed since last update
     const now = Date.now();
     const secondsPassed = (now - lastTime) / 1000;
 
-    if (secondsPassed > 0.2) {
+    if (secondsPassed > 0.2) { // Update speed every 0.2s so the text doesn't flicker
         const bytesDiff = data.bytesUploaded - bytesLoaded;
         const speedMBs = (bytesDiff / (1024 * 1024)) / secondsPassed;
 
+        // Track upload speed
         upload_speed.textContent = speedMBs.toFixed(2) + " MB/s";
-
         bytesLoaded = data.bytesUploaded;
         lastTime = now;
     }
+
+    const percentage = Math.round((data.bytesUploaded / data.bytesTotal) * 100);
+
+    upload_statusMessage.textContent = `Uploading... ${percentage}%`;
+    upload_infos.style.setProperty("--before-width", percentage + "%");
 }
 
 // 1. Create the form and set its attributes
