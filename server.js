@@ -113,6 +113,10 @@ app.post('/send', requireAuth, (req, res) => {
     bb.on('file', (name, file, info) => {
         if (name !== 'doc') return file.resume();
 
+    bb.on('field', (name, value) => {
+      if (name === 'socketId') socketId = value;
+    });
+
         const upload = megaStorage.upload({
             name: info.filename,
             size: Number(req.headers['x-file-size'])
