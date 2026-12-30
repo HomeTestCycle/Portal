@@ -76,6 +76,16 @@ form.addEventListener('submit', async function(event) {
     const xhr = new XMLHttpRequest();
     xhr.open(form.method, form.action);
 
+    // Track progress to the server
+    xhr.upload.addEventListener('progress', event => {
+        if (event.lengthComputable) {
+            socket.emit('uploadProgress', {
+            bytesUploaded: event.loaded,
+            bytesTotal: event.total
+        });
+        }
+    });
+
     xhr.addEventListener('load', function() {
         if (xhr.status >= 200 && xhr.status < 300) {
             upload_statusMessage.textContent = 'File uploaded!';
@@ -122,7 +132,7 @@ uploadButton.addEventListener("click", function(event){
 });
 
 // Track upload progress
-socket.on('mega-progress', (data) => {
+socket.on('uploadProgress', (data) => {
 
 
     // 1. Calculate seconds passed since last update

@@ -12,6 +12,7 @@ const { join, resolve } = require('node:path');
 const { Server } = require('socket.io');
 const session = require('express-session');
 const { pipeline } = require('stream');
+const { Readable } = require('stream');
 
 const app = express();
 const server = createServer(app);
@@ -114,7 +115,7 @@ app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
             }, fileStream);
 
             uploadStream.on('progress', stats => {
-                io.to(req.body.socketId).emit('mega-progress', {
+                io.to(req.body.socketId).emit('uploadProgress', {
                     bytesUploaded: stats.bytesUploaded,
                     bytesTotal: stats.bytesTotal
                 });
@@ -129,11 +130,40 @@ app.post('/send', requireAuth, upload.single('doc'), async (req, res) => {
             res.sendStatus(500);
         }
     } else {
-        fs.writeFileSync(
-            path.join('Downloads', req.file.originalname),
-            req.file.buffer
-        );
-        res.sendStatus(200);
+        const safeFilename = path.basename(req.file.originalname);
+        const destination = path.join('Downloads', safeFilename);
+
+        const total = req.file.size;
+        let uploaded = 0;
+
+        const readStream = fs.createReadStream(req.file.path);
+        const writeStream = fs.createWriteStream(destination);
+
+        readStream.on('data', chunk => {
+            uploaded += chunk.length;
+
+            io.to(req.body.socketId).emit('uploadProgress', {
+                bytesUploaded: uploaded,
+                bytesTotal: total
+            });
+        });
+
+        writeStream.on('error', err => {
+            console.error(err);
+            res.sendStatus(500);
+        });
+
+        readStream.on('error', err => {
+            console.error(err);
+            res.sendStatus(500);
+        });
+
+        writeStream.on('finish', () => {
+            fs.unlinkSync(req.file.path);
+            res.sendStatus(200);
+        });
+
+        readStream.pipe(writeStream);
     }
 });
 
